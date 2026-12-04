@@ -21,6 +21,29 @@ def predict_rentals(model, date):
     return model.predict(features)[0]
 
 
+def show_weekly_comparison(model, start_date, first_prediction):
+    print("\n<7일 대여 수요 비교>")
+    try:
+        dates = pd.date_range(start=start_date, periods=7, freq="D")
+    except (pd.errors.OutOfBoundsDatetime, OverflowError):
+        print("이 날짜부터 연속 7일을 계산할 수 없습니다.")
+        return
+
+    counts = [round(first_prediction)]
+    for date in dates[1:]:
+        counts.append(round(predict_rentals(model, date)))
+
+    for date, count in zip(dates, counts):
+        print(f"{date:%Y-%m-%d}: {count:,}건")
+
+    highest = max(counts)
+    lowest = min(counts)
+    highest_dates = [f"{date:%Y-%m-%d}" for date, count in zip(dates, counts) if count == highest]
+    lowest_dates = [f"{date:%Y-%m-%d}" for date, count in zip(dates, counts) if count == lowest]
+    print(f"예상 수요가 가장 높은 날 ({highest:,}건): {', '.join(highest_dates)}")
+    print(f"예상 수요가 가장 낮은 날 ({lowest:,}건): {', '.join(lowest_dates)}")
+
+
 def main():
     if not MODEL_PATH.is_file():
         raise SystemExit("모델 파일이 없습니다. 먼저 train.py를 실행해 주세요.")
@@ -31,6 +54,7 @@ def main():
     prediction = predict_rentals(model, date)
     print(f"{date:%Y-%m-%d} 서울시 전체 예상 대여량: {prediction:,.0f}건")
     print("월과 요일을 기준으로 계산한 예측값입니다.")
+    show_weekly_comparison(model, date, prediction)
 
 
 if __name__ == "__main__":
