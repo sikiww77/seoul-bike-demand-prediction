@@ -37,3 +37,17 @@ rentals.to_csv(output_path, index=False)
 print("Rows and columns:", rentals.shape)
 print("Date range:", rentals["date"].min().date(), "to", rentals["date"].max().date())
 print("Saved:", output_path)
+
+weather = pd.read_csv(raw_dir / "open-meteo-seoul-daily.csv", skiprows=3)
+weather.columns = ["date", "temperature_c", "precipitation_mm"]
+weather["date"] = pd.to_datetime(weather["date"])
+
+holidays = pd.read_csv(raw_dir / "south-korea-public-holidays.csv", parse_dates=["date"])
+combined = rentals.merge(weather, on="date", how="left", validate="one_to_one")
+if combined.isnull().any().any():
+    raise ValueError("Check the historical weather file for missing dates or values.")
+
+combined["public_holiday"] = combined["date"].isin(holidays["date"]).astype(int)
+combined_path = processed_dir / "seoul_bike_daily_with_weather.csv"
+combined.to_csv(combined_path, index=False)
+print("Saved:", combined_path)
